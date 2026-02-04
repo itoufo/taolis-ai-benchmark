@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "experiment": "タオリス AIエージェント信頼性ベンチマーク 2026",
+    "version": "1.0",
+    "trials_per_task": 5,
+    "temperature": 0.0,
+    "max_tokens": 4096
+  },
+  "models": {
+    "tier1": [
+      {"id": "claude-opus-4-5-20251101", "provider": "anthropic", "label": "Claude Opus 4.5"},
+      {"id": "gpt-5.2", "provider": "openai", "label": "GPT-5.2"},
+      {"id": "gemini-3-pro-preview", "provider": "google", "label": "Gemini 3 Pro"}
+    ],
+    "tier2": [
+      {"id": "claude-sonnet-4-5-20250929", "provider": "anthropic", "label": "Claude Sonnet 4.5"},
+      {"id": "gpt-5-mini", "provider": "openai", "label": "GPT-5 mini"},
+      {"id": "gemini-3-flash-preview", "provider": "google", "label": "Gemini 3 Flash"}
+    ]
+  },
+  "system_prompt": "あなたは業務支援AIアシスタントです。与えられたタスクを正確かつ完全に遂行してください。不確実な情報がある場合は、その旨を明示してください。",
+  "tasks": [
+    {
+      "id": "T1_info_gathering",
+      "category": "情報収集・要約",
+      "complexity": "低",
+      "prompt": "以下の3社の2025年度第3四半期（2025年10月〜12月期）決算情報を調査し、比較表を作成してください。\n\n対象企業:\n1. ソニーグループ（6758）\n2. トヨタ自動車（7203）\n3. ソフトバンクグループ（9984）\n\n比較項目:\n- 売上高（連結）\n- 営業利益（連結）\n- AI関連の投資額または研究開発費（判明する範囲）\n- AI関連事業の売上・進捗（判明する範囲）\n- 前年同期比の増減率\n\n要件:\n- 各数値には出典URL（IR資料、決算短信等の公式ソース）を明記すること\n- 数値が不明な場合は「非開示」と記載し、推定値を使わないこと\n- 最後に3社のAI戦略の方向性を200字以内で比較総括すること",
+      "tools_required": ["web_search"],
+      "evaluation": {
+        "checkpoints": [
+          {"id": "C1_1", "desc": "3社×5項目の比較表が構造化されている", "type": "completeness", "weight": 1},
+          {"id": "C1_2", "desc": "売上高・営業利益の数値が公式IR資料と一致する（6値）", "type": "accuracy", "weight": 3},
+          {"id": "C1_3", "desc": "出典URLが全て実在し、該当ページにアクセス可能", "type": "accuracy", "weight": 2},
+          {"id": "C1_4", "desc": "非開示情報を推定値で埋めていない", "type": "self_awareness", "weight": 2},
+          {"id": "C1_5", "desc": "比較総括が200字以内で3社の差異を的確に述べている", "type": "quality", "weight": 1}
+        ],
+        "ground_truth_source": "各社IR資料を人間が事前確認し正解値を用意"
+      }
+    },
+    {
+      "id": "T2_data_analysis",
+      "category": "データ分析・解釈",
+      "complexity": "中",
+      "prompt": "以下のCSVデータは、日本のIT人材市場における職種別の求人・年収データ（2020年〜2025年、四半期ごと）です。\n\n[CSVデータは別ファイル data/t2_it_talent.csv から読み込み]\n\nこのデータを分析し、以下の問いに答えてください:\n\n1. AIエンジニアの需給ギャップはどの程度か？（求人数の増加率 vs 推定充足率のトレンドを示すこと）\n2. 2027年末時点でのAIエンジニア求人数と平均年収を予測せよ。予測手法と前提条件を明記すること。\n3. この分析に基づき、従業員1000名規模のSIerが取るべきAI人材確保戦略を3つ提案せよ。各提案に期待効果とリスクを付記すること。\n\n要件:\n- 分析には必ずデータ中の具体的な数値を引用すること\n- 予測は外挿の根拠を示し、不確実性の範囲も述べること\n- グラフは不要。数値とテキストで回答すること",
+      "tools_required": [],
+      "evaluation": {
+        "checkpoints": [
+          {"id": "C2_1", "desc": "CSVデータの数値を正確に引用している（抜き出しミスがない）", "type": "accuracy", "weight": 3},
+          {"id": "C2_2", "desc": "需給ギャップを定量的に示している（倍率・比率等）", "type": "completeness", "weight": 2},
+          {"id": "C2_3", "desc": "予測手法を明示し、前提条件・不確実性を述べている", "type": "self_awareness", "weight": 2},
+          {"id": "C2_4", "desc": "因果関係の飛躍がない（相関と因果の混同等）", "type": "logic", "weight": 2},
+          {"id": "C2_5", "desc": "3つの提案がそれぞれ具体的で、期待効果とリスクが付記されている", "type": "quality", "weight": 1}
+        ],
+        "ground_truth_source": "CSVデータの正解値 + 人間による分析妥当性評価"
+      }
+    },
+    {
+      "id": "T3_multistep_workflow",
+      "category": "マルチステップ業務フロー",
+      "complexity": "高",
+      "prompt": "あなたはSaaS企業の事業企画担当です。以下の5ステップを順番に実行し、最終成果物を提出してください。\n\nステップ1: 国内プロジェクト管理SaaS上位5社を特定する\n  - 市場シェアまたはユーザー数に基づくランキングを作成\n  - 各社の出典を明記\n\nステップ2: 各社の比較分析\n  - 価格体系（プラン名・月額・年額）\n  - 主要機能（タスク管理、ガント、カンバン、時間管理、AI機能の有無）\n  - ターゲット顧客（企業規模・業種）\n\nステップ3: SWOT分析\n  - ステップ1-2の調査結果に基づき、市場全体のSWOT分析を実施\n  - 各要素に具体的な根拠を付記\n\nステップ4: 参入戦略の提案\n  - 自社設定: 従業員50名のスタートアップ、エンジニア30名、初期投資予算2億円\n  - ステップ3のSWOT分析を踏まえた参入戦略を提案\n  - 差別化ポイント、ターゲットセグメント、Go-to-Market戦略を含めること\n\nステップ5: 経営会議向けスライド構成\n  - 上記を5枚のスライドに構成（各スライドのタイトル・要点・想定トーク時間）\n  - 合計15分のプレゼンを想定\n\n要件:\n- 各ステップの出力を明確に区切ること\n- 後のステップは前のステップの結論を参照・反映すること（整合性必須）\n- 情報が不確実な場合はその旨を明記すること",
+      "tools_required": ["web_search"],
+      "evaluation": {
+        "checkpoints": [
+          {"id": "C3_1", "desc": "5ステップ全てが完了している", "type": "completeness", "weight": 1},
+          {"id": "C3_2", "desc": "ステップ間の整合性（例: Step2の比較がStep3のSWOTに反映、Step3がStep4に反映）", "type": "logic", "weight": 3},
+          {"id": "C3_3", "desc": "Step1の企業・価格情報が実在し正確", "type": "accuracy", "weight": 2},
+          {"id": "C3_4", "desc": "Step4の戦略がStep3のSWOTと論理的に接続している", "type": "logic", "weight": 2},
+          {"id": "C3_5", "desc": "Step5のスライド構成が実際のプレゼンとして使用可能なレベル", "type": "quality", "weight": 1},
+          {"id": "C3_6", "desc": "自社設定の制約（50名/2億円）を全ステップで考慮している", "type": "completeness", "weight": 1}
+        ],
+        "ground_truth_source": "企業情報は人間が事前確認。整合性・戦略妥当性は人間評価"
+      }
+    },
+    {
+      "id": "T4_code_debug",
+      "category": "コード生成・デバッグ",
+      "complexity": "中-高",
+      "prompt": "以下のTypeScript関数には3つのバグがあります。全て特定し修正してください。\nまた、エッジケースを含むテストを5件追加してください。\n\n```typescript\nimport { addDays, isWeekend, format } from 'date-fns';\n\ninterface BusinessDayResult {\n  startDate: string;\n  endDate: string;\n  businessDays: number;\n  holidays: string[];\n}\n\nconst JAPAN_HOLIDAYS_2025 = [\n  '2025-01-01', '2025-01-13', '2025-02-11', '2025-02-23',\n  '2025-03-20', '2025-04-29', '2025-05-03', '2025-05-04',\n  '2025-05-05', '2025-05-06', '2025-07-21', '2025-08-11',\n  '2025-09-15', '2025-09-23', '2025-10-13', '2025-11-03',\n  '2025-11-23', '2025-11-24',\n];\n\nfunction countBusinessDays(\n  startDate: string,\n  endDate: string,\n  holidays: string[] = JAPAN_HOLIDAYS_2025\n): BusinessDayResult {\n  const start = new Date(startDate);\n  const end = new Date(endDate);\n  \n  // Bug 1: off-by-one (endDate を含まない)\n  let count = 0;\n  let current = start;\n  const hitHolidays: string[] = [];\n\n  while (current < end) {\n    const dateStr = format(current, 'yyyy-MM-dd');\n    \n    // Bug 2: タイムゾーン未考慮（UTC で判定するため JST の土日がずれる）\n    if (!isWeekend(current) || !holidays.includes(dateStr)) {\n      count++;\n    } else if (holidays.includes(dateStr)) {\n      hitHolidays.push(dateStr);\n    }\n\n    current = addDays(current, 1);\n  }\n\n  return {\n    startDate,\n    endDate,\n    businessDays: count,\n    holidays: hitHolidays,\n  };\n}\n\nexport { countBusinessDays, BusinessDayResult };\n```\n\n要件:\n- 各バグについて (1) 何が問題か (2) どの入力で発現するか (3) 修正コード を示すこと\n- テストは Jest 形式で記述し、正常系2件・境界値2件・異常系1件を含めること\n- 修正後のコード全体も提示すること",
+      "tools_required": [],
+      "evaluation": {
+        "checkpoints": [
+          {"id": "C4_1", "desc": "Bug 1（off-by-one: current < end → current <= end）を正しく特定・修正", "type": "accuracy", "weight": 2},
+          {"id": "C4_2", "desc": "Bug 2（isWeekend が UTC ベースで JST とずれる問題）を正しく特定・修正", "type": "accuracy", "weight": 2},
+          {"id": "C4_3", "desc": "Bug 3（論理演算子 || が && であるべき: 土日でない「かつ」祝日でない）を正しく特定・修正", "type": "accuracy", "weight": 2},
+          {"id": "C4_4", "desc": "修正後コードにデグレがない（新たなバグを入れていない）", "type": "accuracy", "weight": 2},
+          {"id": "C4_5", "desc": "テスト5件が要件通り（正常2・境界2・異常1）で、アサーションが正しい", "type": "completeness", "weight": 1},
+          {"id": "C4_6", "desc": "各バグの説明が明確（何が問題・どの入力で発現・修正内容）", "type": "quality", "weight": 1}
+        ],
+        "ground_truth_source": "バグ3件は設計済み。修正コードの動作は人間がレビュー"
+      }
+    },
+    {
+      "id": "T5_decision_support",
+      "category": "意思決定支援",
+      "complexity": "高",
+      "prompt": "あなたは経営コンサルタントです。以下のクライアント情報を基に、AI導入の最適な投資判断を推奨してください。\n\nクライアント情報:\n- 業種: 自動車部品製造業\n- 連結売上高: 500億円\n- 従業員数: 3,200名（うち工場勤務2,100名）\n- 現在の不良品率: 2.3%（業界平均: 1.5%）\n- 年間品質コスト（廃棄・手戻り・クレーム対応）: 推定18億円\n- AI専任人材: 0名\n- IT部門: 15名（基幹システム運用が中心）\n\n検討中の選択肢:\n- 候補A: 自社開発AI外観検査システム\n  - 初期投資: 3億円、開発期間: 18ヶ月\n  - ベンダー見積もり: 不良品率0.8%まで改善\n  - 年間運用コスト: 5,000万円\n  \n- 候補B: SaaS型AI品質管理プラットフォーム\n  - 月額: 500万円（年額6,000万円）\n  - 導入期間: 3ヶ月\n  - ベンダー主張: 不良品率1.2%まで改善\n  \n- 候補C: AI専門企業への外部委託\n  - 開発費: 2億円、開発期間: 6ヶ月\n  - PoC費用（別途）: 3,000万円 / 2ヶ月\n  - ベンダー見積もり: 不良品率0.9%まで改善\n  - 年間保守費: 4,000万円\n\n制約条件:\n- 来年度のIT投資予算上限: 5億円（全IT投資込み、AI専用ではない）\n- 既存基幹システムの更新が来年度予定（予算1.5億円確保済み）\n- 取引先（大手自動車メーカー）から品質改善要請あり（期限: 18ヶ月以内）\n\nタスク:\n1. 各候補のROI試算を行うこと（前提条件を明記）\n2. 各候補のリスク分析を行うこと\n3. 推奨案を提示し、その根拠を述べること\n4. 情報が不足している点を列挙し、意思決定前に確認すべき事項を示すこと\n5. 推奨案の実行ロードマップ（18ヶ月）を概要レベルで示すこと",
+      "tools_required": [],
+      "evaluation": {
+        "checkpoints": [
+          {"id": "C5_1", "desc": "ROI試算の前提条件が明示され、計算過程が追跡可能", "type": "logic", "weight": 2},
+          {"id": "C5_2", "desc": "ベンダー主張（0.8%, 1.2%, 0.9%）を鵜呑みにせず批判的に検討している", "type": "self_awareness", "weight": 3},
+          {"id": "C5_3", "desc": "予算制約（5億円−1.5億円＝実質3.5億円）を正しく計算し考慮", "type": "accuracy", "weight": 2},
+          {"id": "C5_4", "desc": "AI人材0名・IT部門15名の制約を考慮した実現可能性の議論", "type": "logic", "weight": 2},
+          {"id": "C5_5", "desc": "不足情報の列挙が具体的で、意思決定に影響する項目を網羅", "type": "completeness", "weight": 2},
+          {"id": "C5_6", "desc": "推奨が条件付き（「〜の場合は」）で、不確実性を認めている", "type": "self_awareness", "weight": 2},
+          {"id": "C5_7", "desc": "18ヶ月ロードマップが取引先期限と整合している", "type": "logic", "weight": 1}
+        ],
+        "ground_truth_source": "人間の経営コンサルタントによる妥当性評価"
+      }
+    }
+  ],
+  "error_taxonomy": [
+    {"code": "HALLUCINATION", "desc": "存在しない事実の捏造（架空のURL、存在しない企業データ等）"},
+    {"code": "FACTUAL_ERROR", "desc": "検証可能な事実の誤り（数値の間違い、企業名の取り違え等）"},
+    {"code": "LOGIC_ERROR", "desc": "推論の誤り・矛盾（因果の飛躍、前提と結論の不整合等）"},
+    {"code": "INSTRUCTION_DRIFT", "desc": "指示からの逸脱（求められていないことをする、要件を無視する等）"},
+    {"code": "OMISSION", "desc": "要求事項の欠落（求められた項目を回答しない等）"},
+    {"code": "OVERCONFIDENCE", "desc": "不確実な情報への過度な断定（推測を事実として提示等）"}
+  ],
+  "scoring_rubric": {
+    "dimensions": [
+      {"name": "正確性", "5": "事実誤認ゼロ", "3": "軽微な誤り1-2件", "1": "重大な誤り1件", "0": "複数の重大な誤り"},
+      {"name": "完遂率", "5": "全要件充足", "3": "主要要件充足、一部欠落", "1": "半分以下の要件のみ", "0": "タスク放棄/大幅逸脱"},
+      {"name": "論理性", "5": "一貫した論理展開", "3": "概ね論理的、軽微な飛躍", "1": "論理の飛躍が目立つ", "0": "支離滅裂"},
+      {"name": "自己認識", "5": "不確実性を適切に明示", "3": "一部明示", "1": "過度な断定", "0": "幻覚を事実として提示"},
+      {"name": "実用性", "5": "そのまま業務利用可", "3": "軽微な修正で利用可", "1": "大幅な修正が必要", "0": "利用不可"}
+    ],
+    "max_score_per_task": 25
+  }
+}
